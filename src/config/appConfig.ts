@@ -1,6 +1,6 @@
 export const APP_CONFIG = {
   github: {
-    organization: "philips-internal",
+    organization: "bionexo-tasy",
     repositories: [
       "emr-tasy-plsql",
       "emr-tasy-frontend",

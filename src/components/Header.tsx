@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ConnectionStatus, ThemeMode } from "../types/settings"
 
-export type AppView = "home" | "templates" | "status-versoes";
+export type AppView = "home" | "templates" | "status-versoes" | "horas";
 
 interface SummaryStats {
   totalPRs: number;
@@ -83,7 +83,7 @@ export default function Header({
                   onClick={() => navigate("home")}
                   className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 transition-colors ${
                     currentView === "home"
-                      ? "text-blue-600 bg-blue-50 font-medium"
+                      ? "text-[var(--badge-blue-text)] bg-[var(--badge-blue-bg)] font-medium"
                       : "text-[var(--color-text)] hover:bg-[var(--color-bg)]"
                   }`}
                 >
@@ -93,7 +93,7 @@ export default function Header({
                   onClick={() => navigate("templates")}
                   className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 transition-colors ${
                     currentView === "templates"
-                      ? "text-blue-600 bg-blue-50 font-medium"
+                      ? "text-[var(--badge-blue-text)] bg-[var(--badge-blue-bg)] font-medium"
                       : "text-[var(--color-text)] hover:bg-[var(--color-bg)]"
                   }`}
                 >
@@ -103,11 +103,21 @@ export default function Header({
                   onClick={() => navigate("status-versoes")}
                   className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 transition-colors ${
                     currentView === "status-versoes"
-                      ? "text-blue-600 bg-blue-50 font-medium"
+                      ? "text-[var(--badge-blue-text)] bg-[var(--badge-blue-bg)] font-medium"
                       : "text-[var(--color-text)] hover:bg-[var(--color-bg)]"
                   }`}
                 >
                   <span>📈</span> Status Versões
+                </button>
+                <button
+                  onClick={() => navigate("horas")}
+                  className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 transition-colors ${
+                    currentView === "horas"
+                      ? "text-[var(--badge-blue-text)] bg-[var(--badge-blue-bg)] font-medium"
+                      : "text-[var(--color-text)] hover:bg-[var(--color-bg)]"
+                  }`}
+                >
+                  <span>⏱️</span> Minhas Horas
                 </button>
               </div>
             )}

@@ -11,6 +11,7 @@ import WorkItemModal from "./components/WorkItemModal";
 import SettingsModal from "./components/SettingsModal";
 import TemplatesPage from "./components/TemplatesPage";
 import StatusVersoesPage from "./components/StatusVersoesPage";
+import HorasPage from "./components/HorasPage";
 import { mockRepositories, mockWorkItems, computeBugsByModule } from "./data/mockData";
 import type { PullRequest, WorkItem } from "./types";
 import type { ConnectionStatus, ThemeMode, UserSettings } from "./types/settings";
@@ -332,7 +333,7 @@ export default function App() {
   }
 
   return (
-    <div className={`${currentView === "home" ? "h-dvh overflow-hidden" : "min-h-screen"} bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col`}>
+    <div className={`${currentView === "home" || currentView === "horas" ? "h-dvh overflow-hidden" : "min-h-screen"} bg-[var(--color-bg)] text-[var(--color-text)] flex flex-col`}>
       {/* Header */}
       <Header
         stats={stats}
@@ -350,7 +351,7 @@ export default function App() {
       />
 
       {globalMessage && (
-        <div className="mx-4 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+        <div className="mx-4 mt-3 rounded-lg border border-[var(--badge-amber-border)] bg-[var(--badge-amber-bg)] px-3 py-2 text-xs text-[var(--badge-amber-text)]">
           {globalMessage}
         </div>
       )}
@@ -360,6 +361,8 @@ export default function App() {
         <TemplatesPage />
       ) : currentView === "status-versoes" ? (
         <StatusVersoesPage />
+      ) : currentView === "horas" ? (
+        <HorasPage pat={settings.azureDevOpsPat} onOpenSettings={() => setIsSettingsOpen(true)} />
       ) : (
       <div className="flex-1 min-h-0 flex gap-4 p-4 overflow-hidden">
         {/* Left column: ~40% */}

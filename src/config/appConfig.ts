@@ -17,4 +17,7 @@ export const APP_CONFIG = {
   },
 } as const;
 
+/** Meta diária de horas usada na tela "Minhas Horas". */
+export const DAILY_HOURS_TARGET = 8;
+
 export type AppConfig = typeof APP_CONFIG;

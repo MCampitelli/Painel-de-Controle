@@ -8,6 +8,9 @@ interface AzureConnectionDataResponse {
   authenticatedUser?: {
     uniqueName?: string;
     providerDisplayName?: string;
+    properties?: {
+      Account?: { $value?: string };
+    };
   };
 }
 
@@ -55,15 +58,15 @@ const WORK_ITEM_FIELDS_FALLBACK = [
   "Custom.ExternalId",
 ] as const;
 
-function azureAuthHeader(pat: string): string {
+export function azureAuthHeader(pat: string): string {
   return `Basic ${btoa(`:${pat}`)}`;
 }
 
-function buildAzureUrl(path: string): string {
+export function buildAzureUrl(path: string): string {
   return `https://dev.azure.com/${APP_CONFIG.azureDevOps.organization}${path}`;
 }
 
-async function fetchAzure<T>(path: string, pat: string, init?: RequestInit): Promise<T> {
+export async function fetchAzure<T>(path: string, pat: string, init?: RequestInit): Promise<T> {
   const response = await fetch(buildAzureUrl(path), {
     ...init,
     headers: {
@@ -194,7 +197,9 @@ export async function testAzureDevOpsConnection(
     pat
   );
 
-  const login = response.authenticatedUser?.uniqueName?.trim();
+  const login =
+    response.authenticatedUser?.uniqueName?.trim() ||
+    response.authenticatedUser?.properties?.Account?.$value?.trim();
   const displayName =
     response.authenticatedUser?.providerDisplayName?.trim();
 

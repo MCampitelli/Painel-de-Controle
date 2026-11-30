@@ -12,7 +12,7 @@ interface SettingsModalProps {
   onSave: (settings: UserSettings) => void;
   onClearCredentials: () => void;
   onTestGitHub: (token: string) => Promise<boolean>;
-  onTestAzure: (pat: string) => Promise<boolean>;
+  onTestAzure: (pat: string, queryUrl: string) => Promise<boolean>;
 }
 
 const DEFAULT_GITHUB_STATUS_MESSAGE = "Nao testado";
@@ -46,6 +46,7 @@ export default function SettingsModal({
   const [githubToken, setGithubToken] = useState(initialSettings.githubToken);
   const [githubUsername, setGithubUsername] = useState(initialSettings.githubUsername);
   const [azureDevOpsPat, setAzureDevOpsPat] = useState(initialSettings.azureDevOpsPat);
+  const [azureQueryUrl, setAzureQueryUrl] = useState(initialSettings.azureQueryUrl);
   const [busyTest, setBusyTest] = useState<"github" | "azure" | null>(null);
 
   useEffect(() => {
@@ -53,6 +54,7 @@ export default function SettingsModal({
     setGithubToken(initialSettings.githubToken);
     setGithubUsername(initialSettings.githubUsername);
     setAzureDevOpsPat(initialSettings.azureDevOpsPat);
+    setAzureQueryUrl(initialSettings.azureQueryUrl);
   }, [initialSettings]);
 
   if (!isOpen) return null;
@@ -69,7 +71,7 @@ export default function SettingsModal({
   async function handleTestAzure() {
     setBusyTest("azure");
     try {
-      await onTestAzure(azureDevOpsPat);
+      await onTestAzure(azureDevOpsPat, azureQueryUrl);
     } finally {
       setBusyTest(null);
     }
@@ -81,6 +83,7 @@ export default function SettingsModal({
       githubToken: githubToken.trim(),
       githubUsername: githubUsername.trim(),
       azureDevOpsPat: azureDevOpsPat.trim(),
+      azureQueryUrl: azureQueryUrl.trim(),
     });
   }
 
@@ -203,6 +206,23 @@ export default function SettingsModal({
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
               autoComplete="off"
             />
+
+            <label htmlFor="azure-query-url" className="text-xs font-medium text-gray-700 block mb-1.5 mt-3">
+              URL da sua query (opcional)
+            </label>
+            <input
+              id="azure-query-url"
+              type="text"
+              value={azureQueryUrl}
+              onChange={(event) => setAzureQueryUrl(event.target.value)}
+              placeholder="https://dev.azure.com/emr-cm/EMR/_queries/query/..."
+              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              autoComplete="off"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              Se a query padrao der erro (query privada), cole aqui o link de uma query sua em Boards → Queries.
+              Em branco = usa a query padrao.
+            </p>
 
             <div className="mt-3">
               <button

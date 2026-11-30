@@ -84,17 +84,32 @@ export async function fetchAzure<T>(path: string, pat: string, init?: RequestIni
   return (await response.json()) as T;
 }
 
-function getConfiguredQueryId(): string | null {
-  const value = APP_CONFIG.azureDevOps.queryId?.trim();
-  return value ? value : null;
-}
+const GUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-async function getWorkItemIdsFromConfiguredQuery(pat: string): Promise<number[]> {
-  const queryId = getConfiguredQueryId();
-  if (!queryId) {
-    throw new ApiServiceError("Nenhuma Query do Azure DevOps foi configurada.");
+/**
+ * Resolve o ID da query a ser usada: a URL/ID informado pelo usuario ou, se vazio,
+ * o padrao da aplicacao.
+ */
+export function resolveQueryId(customQueryUrl?: string): string {
+  const custom = customQueryUrl?.trim();
+  if (custom) {
+    const match = custom.match(GUID_PATTERN);
+    if (!match) {
+      throw new ApiServiceError(
+        "URL da query invalida. Cole o link completo da sua query do Azure DevOps (ou apenas o ID).",
+      );
+    }
+    return match[0];
   }
 
+  const defaultId = APP_CONFIG.azureDevOps.queryId?.trim();
+  if (!defaultId) {
+    throw new ApiServiceError("Nenhuma Query do Azure DevOps foi configurada.");
+  }
+  return defaultId;
+}
+
+async function fetchSavedQuery(pat: string, queryId: string, isCustom: boolean): Promise<QueryByIdResponse> {
   const queryPath = `/${APP_CONFIG.azureDevOps.project}/_apis/wit/queries/${queryId}?api-version=7.1`;
   const queryUrl = buildAzureUrl(queryPath);
   const queryResponse = await fetch(queryUrl, {
@@ -108,11 +123,24 @@ async function getWorkItemIdsFromConfiguredQuery(pat: string): Promise<number[]>
   console.info("[Azure DevOps] Buscando query salva:", queryUrl);
   console.info("[Azure DevOps] Status HTTP da query salva:", queryResponse.status);
 
+  if (queryResponse.status === 404) {
+    throw new ApiServiceError(
+      isCustom
+        ? "Query nao encontrada. Confira a URL informada e se voce tem acesso a ela no projeto EMR."
+        : "Query padrao nao encontrada ou sem acesso (provavelmente privada). Informe a URL de uma query sua em Configuracoes.",
+    );
+  }
+
   if (!queryResponse.ok) {
     throw mapAzureError(queryResponse.status);
   }
 
-  const queryResult = (await queryResponse.json()) as QueryByIdResponse;
+  return (await queryResponse.json()) as QueryByIdResponse;
+}
+
+async function getWorkItemIdsFromConfiguredQuery(pat: string, customQueryUrl?: string): Promise<number[]> {
+  const queryId = resolveQueryId(customQueryUrl);
+  const queryResult = await fetchSavedQuery(pat, queryId, Boolean(customQueryUrl?.trim()));
   const wiqlUrl = queryResult._links?.wiql?.href?.trim();
 
   if (!wiqlUrl) {
@@ -190,7 +218,8 @@ async function getWorkItemsByIds(ids: number[], pat: string): Promise<WorkItem[]
 }
 
 export async function testAzureDevOpsConnection(
-  pat: string
+  pat: string,
+  customQueryUrl?: string,
 ): Promise<ApiUserIdentity> {
   const response = await fetchAzure<AzureConnectionDataResponse>(
     `/_apis/connectionData?connectOptions=1&lastChangeId=-1&lastChangeId64=-1&api-version=7.1-preview.1`,
@@ -203,28 +232,34 @@ export async function testAzureDevOpsConnection(
   const displayName =
     response.authenticatedUser?.providerDisplayName?.trim();
 
+  // Valida tambem o acesso a query, para que o erro apareca ja ao testar/salvar.
+  // So e feito quando o teste e chamado com o parametro (nao no uso interno de workSessionsService).
+  if (customQueryUrl !== undefined) {
+    await fetchSavedQuery(pat, resolveQueryId(customQueryUrl), Boolean(customQueryUrl.trim()));
+  }
+
   return {
     login: login || "Usuario Azure DevOps",
     displayName: displayName || login || "Usuario Azure DevOps",
   };
 }
 
-export async function getMyWorkItems(pat: string): Promise<WorkItem[]> {
+export async function getMyWorkItems(pat: string, customQueryUrl?: string): Promise<WorkItem[]> {
   await testAzureDevOpsConnection(pat);
-  const queryIds = await getWorkItemIdsFromConfiguredQuery(pat);
+  const queryIds = await getWorkItemIdsFromConfiguredQuery(pat, customQueryUrl);
 
   const items = await getWorkItemsByIds(queryIds, pat);
 
   return items;
 }
 
-export async function getBugs(pat: string): Promise<WorkItem[]> {
-  const items = await getMyWorkItems(pat);
+export async function getBugs(pat: string, customQueryUrl?: string): Promise<WorkItem[]> {
+  const items = await getMyWorkItems(pat, customQueryUrl);
   return items.filter((item) => item.type === "Bug");
 }
 
-export async function getStories(pat: string): Promise<WorkItem[]> {
-  const items = await getMyWorkItems(pat);
+export async function getStories(pat: string, customQueryUrl?: string): Promise<WorkItem[]> {
+  const items = await getMyWorkItems(pat, customQueryUrl);
   return items.filter((item) => item.type === "Story");
 }
 
@@ -233,7 +268,7 @@ export async function getWorkItemDetails(id: number, pat: string): Promise<WorkI
   return items[0] ?? null;
 }
 
-export async function getBugsByModule(pat: string): Promise<BugByModule[]> {
-  const bugs = await getBugs(pat);
+export async function getBugsByModule(pat: string, customQueryUrl?: string): Promise<BugByModule[]> {
+  const bugs = await getBugs(pat, customQueryUrl);
   return aggregateBugsByModule(bugs);
 }

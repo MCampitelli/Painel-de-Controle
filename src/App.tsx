@@ -58,6 +58,7 @@ const EMPTY_SETTINGS: UserSettings = {
   githubToken: "",
   githubUsername: "",
   azureDevOpsPat: "",
+  azureQueryUrl: "",
 };
 
 export default function App() {
@@ -140,7 +141,7 @@ export default function App() {
 
     const [githubOk, azureOk] = await Promise.all([
       testGitHub(targetSettings.githubToken),
-      testAzure(targetSettings.azureDevOpsPat),
+      testAzure(targetSettings.azureDevOpsPat, targetSettings.azureQueryUrl),
     ]);
 
     if (!githubOk || !azureOk) {
@@ -185,7 +186,7 @@ export default function App() {
     }
   }
 
-  async function testAzure(pat: string): Promise<boolean> {
+  async function testAzure(pat: string, queryUrl = ""): Promise<boolean> {
     if (!pat.trim()) {
       setAzureStatus({
         state: "failed",
@@ -195,7 +196,7 @@ export default function App() {
     }
 
     try {
-      await testAzureDevOpsConnection(pat.trim());
+      await testAzureDevOpsConnection(pat.trim(), queryUrl);
       setAzureStatus({
         state: "connected",
         message: "Conectado",
@@ -236,7 +237,7 @@ export default function App() {
 
     const [githubResult, azureResult] = await Promise.allSettled([
       getPullRequests(targetSettings.githubToken, targetSettings.githubUsername),
-      getMyWorkItems(targetSettings.azureDevOpsPat),
+      getMyWorkItems(targetSettings.azureDevOpsPat, targetSettings.azureQueryUrl),
     ]);
 
     if (githubResult.status === "fulfilled") {
@@ -298,7 +299,7 @@ export default function App() {
 
     const [githubOk, azureOk] = await Promise.all([
       testGitHub(nextSettings.githubToken),
-      testAzure(nextSettings.azureDevOpsPat),
+      testAzure(nextSettings.azureDevOpsPat, nextSettings.azureQueryUrl),
     ]);
 
     if (!githubOk || !azureOk) {

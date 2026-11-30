@@ -3,6 +3,8 @@ export interface UserSettings {
   githubToken: string;
   githubUsername: string;
   azureDevOpsPat: string;
+  /** URL (ou ID) da query pessoal do Azure DevOps. Vazio = usa a query padrao da aplicacao. */
+  azureQueryUrl: string;
 }
 
 export type ThemeMode = "light" | "dark";

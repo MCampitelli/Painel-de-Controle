@@ -19,6 +19,7 @@ function parseUserSettings(value: string | null): UserSettings | null {
         githubToken: parsed.githubToken,
         githubUsername: typeof parsed.githubUsername === "string" ? parsed.githubUsername : "",
         azureDevOpsPat: parsed.azureDevOpsPat,
+        azureQueryUrl: typeof parsed.azureQueryUrl === "string" ? parsed.azureQueryUrl : "",
       };
     }
   } catch {
